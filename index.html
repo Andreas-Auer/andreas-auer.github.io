@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Andreas Auer · noch im Rohbau</title>
+<meta name="description" content="Andreas Auer, Innsbruck. Die Website ist noch im Rohbau.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: "Geist"; font-weight: 100 900; font-display: swap; src: url("assets/fonts/Geist-Variable.woff2") format("woff2"); }
+  @font-face { font-family: "Geist Mono"; font-weight: 100 900; font-display: swap; src: url("assets/fonts/GeistMono-Variable.woff2") format("woff2"); }
+  :root { --grey: #6f6f6f; --rule: #cfcfcf; --red: #d7261e; --margin: clamp(1.25rem, 4vw, 3.5rem); }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #fff; color: #000;
+    font: 400 1.0625rem/1.6 "Geist", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    display: grid; grid-template-rows: 1fr auto; min-height: 100svh;
+  }
+  main {
+    width: 100%; max-width: 82rem; margin: 0 auto; padding: clamp(2rem, 6vw, 5rem) var(--margin) 0;
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(1rem, 2vw, 1.75rem); align-items: end;
+  }
+  .text { padding-bottom: clamp(2rem, 6vw, 4.5rem); }
+  h1 { margin: 0; font-size: clamp(3.4rem, 1rem + 8vw, 8rem); font-weight: 300; line-height: .95; letter-spacing: -.045em; }
+  .state { margin: 2.25rem 0 0; font-size: clamp(1.3rem, 1.1rem + .8vw, 1.6rem); line-height: 1.35; letter-spacing: -.015em; }
+  .state span { color: var(--red); }
+  canvas { display: block; width: 100%; height: clamp(26rem, 74svh, 46rem); }
+  footer {
+    width: 100%; max-width: 82rem; margin: 0 auto; padding: 1.5rem var(--margin) 2rem;
+    display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    font-size: .875rem; color: var(--grey);
+  }
+  footer a { color: inherit; text-underline-offset: .25em; text-decoration-color: var(--rule); }
+  footer a:hover { text-decoration-color: var(--red); }
+  :focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; align-items: start; }
+    canvas { order: -1; height: 52svh; }
+    .text { padding-bottom: 1rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="text">
+    <h1>Andreas<br>Auer</h1>
+    <p class="state">Noch im Rohbau<span>.</span></p>
+  </div>
+  <canvas id="bau" role="img" aria-label="Strichzeichnung eines verdrehten Turms, der Geschoss für Geschoss in die Höhe wächst"></canvas>
+</main>
+<footer>
+  <span>Innsbruck</span>
+  <a href="impressum.html">Impressum</a>
+</footer>
+<script src="assets/js/tower-core.js"></script>
+<script>
+/* Titelblatt: Der Turm wächst Geschoss für Geschoss, hält kurz inne und beginnt von vorn. */
+(function () {
+  "use strict";
+  var canvas = document.getElementById("bau");
+  if (!canvas || !window.Tower) return;
+  // 30 Geschosse zu je 3,33 m: Oberkante Dach bei +100,00. Die Kote ist der Ladebalken.
+  var P = { n: 4, N: 30, h: 10 / 3, r: 13, t: 0.72, tw: Math.PI * 0.75 };
+  var STEP = 1400;   // ms je Geschoss
+  var HOLD = 7000;   // ms Pause, wenn der Turm fertig ist
+  var view = -0.55, floors = 1, t0 = 0;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function render() {
+    Tower.draw(canvas, P, view, { progress: floors / (P.N + 1), kote: true });
+  }
+  function tick(t) {
+    if (!t0) t0 = t;
+    var cycle = (P.N + 1) * STEP + HOLD;
+    var k = (t - t0) % cycle;
+    var next = Math.min(P.N + 1, 1 + Math.floor(k / STEP));
+    view = -0.55 + 0.12 * Math.sin((t - t0) / 9000);
+    floors = next;
+    render();
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener("resize", render);
+  function start() {
+    if (reduce) { floors = Math.round((P.N + 1) * 0.6); render(); return; }
+    requestAnimationFrame(tick);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
+})();
+</script>
+</body>
+</html>
